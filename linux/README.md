@@ -56,6 +56,21 @@ To change the password (this also signs out every device):
 .venv/bin/python netspeed_server.py -c server.ini password && sudo systemctl restart netspeed-server
 ```
 
+### Backups
+
+`backup.sh` copies the database with SQLite's backup API (safe while the server is
+writing), checks the copy with `PRAGMA integrity_check`, and keeps the last 14 days in
+`~/backup/netspeed`, together with `server.ini`. Run it daily from cron:
+
+```
+40 3 * * * /home/ubuntu/apps/netspeed/backup.sh >> /home/ubuntu/backup/netspeed/backup.log 2>&1
+```
+
+To restore: stop the service, copy a `netspeed-YYYY-MM-DD.db` over `netspeed.db`, delete
+`netspeed.db-wal` and `netspeed.db-shm`, start the service. These backups sit on the same
+machine. They protect against a corrupted database or a bad change, not against losing
+the server; copy them elsewhere for that.
+
 ## Agent setup (Raspberry Pi)
 
 ```bash
@@ -66,6 +81,19 @@ sudo cp agent/netspeed-agent@.service /etc/systemd/system/
 sudo systemctl enable --now netspeed-agent@$USER
 journalctl -u netspeed-agent@$USER -f
 ```
+
+## Tests
+
+```bash
+pip install -r linux/server/requirements.txt     # for the server tests
+python3 -m unittest discover -s linux/tests -v
+```
+
+Without aiohttp, the server tests are skipped and the agent tests still run (standard
+library only, so they also run on the Pi). They cover counter wraps, the local queue, bytes
+around a failed router read, speed-test parsing and retries, sending and trimming, dedupe
+of resent batches, outage detection, DST day boundaries, login and sessions, origin checks,
+and the WebSocket push.
 
 ## How it works
 

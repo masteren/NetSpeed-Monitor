@@ -441,6 +441,9 @@ def build_web(state):
         resp.del_cookie(COOKIE, path="/")
         return resp
 
+    async def favicon(request):
+        return web.FileResponse(STATIC / "favicon.svg")
+
     async def index(request):
         return web.FileResponse(STATIC / "index.html", headers={"Cache-Control": "no-cache"})
 
@@ -487,7 +490,7 @@ def build_web(state):
         web.get("/api/history", j_history), web.get("/api/daily", j_daily),
         web.get("/api/speedtests", j_speedtests), web.get("/api/outages", j_outages),
         web.static("/static", STATIC),
-        web.get("/favicon.svg", lambda r: web.FileResponse(STATIC / "favicon.svg")),
+        web.get("/favicon.svg", favicon),
     ])
     return app
 
