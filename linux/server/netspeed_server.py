@@ -355,6 +355,27 @@ def client_ip(request):
     return request.headers.get("X-Real-IP") or request.remote or "?"
 
 
+def same_origin(request):
+    """True unless a browser says the request came from another origin.
+
+    The session cookie is SameSite=Lax, which stops other *sites* but not
+    other subdomains of the same site (e.g. a compromised app next door).
+    WebSockets have no CORS, so check Origin ourselves.
+    """
+    origin = request.headers.get("Origin")
+    if origin is None:
+        return True          # not a browser cross-origin request
+    proto = request.headers.get("X-Forwarded-Proto", request.scheme)
+    return origin == f"{proto}://{request.host}"
+
+
+def csp(request):
+    host = request.host
+    return ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+            f"connect-src 'self' wss://{host} ws://{host}; frame-ancestors 'none'; "
+            "base-uri 'none'; form-action 'self'; object-src 'none'")
+
+
 def build_web(state):
     cfg, sec = state["cfg"], state["sec"]
     api = state["api"]
@@ -365,7 +386,11 @@ def build_web(state):
 
     @web.middleware
     async def guard(request, handler):
-        open_paths = ("/login", "/static/style.css", "/favicon.svg")
+        open_paths = ("/login", "/static/style.css", "/static/login.js", "/favicon.svg")
+        if (request.path == "/ws" or request.method == "POST") and not same_origin(request):
+            log.warning("cross-origin %s %s from %s", request.method, request.path,
+                        request.headers.get("Origin"))
+            raise web.HTTPForbidden()
         if request.path in open_paths or authed(request):
             resp = await handler(request)
         elif request.path.startswith("/api/") or request.path == "/ws":
@@ -374,8 +399,11 @@ def build_web(state):
             raise web.HTTPFound("/login")
         if isinstance(resp, web.StreamResponse) and not resp.prepared:
             resp.headers.setdefault("X-Content-Type-Options", "nosniff")
-            resp.headers.setdefault("Referrer-Policy", "no-referrer")
+            # same-origin, not no-referrer: with no-referrer Chrome sends "Origin: null"
+            # on form posts, which the origin check (rightly) rejects.
+            resp.headers.setdefault("Referrer-Policy", "same-origin")
             resp.headers.setdefault("X-Frame-Options", "DENY")
+            resp.headers.setdefault("Content-Security-Policy", csp(request))
         return resp
 
     app = web.Application(middlewares=[guard])
@@ -404,7 +432,7 @@ def build_web(state):
         return resp
 
     async def logout(request):
-        resp = web.Response(status=302, headers={"Location": "/login"})
+        resp = web.Response(status=303, headers={"Location": "/login"})
         resp.del_cookie(COOKIE, path="/")
         return resp
 
@@ -448,7 +476,7 @@ def build_web(state):
         return sock
 
     app.add_routes([
-        web.get("/login", login_page), web.post("/login", login), web.get("/logout", logout),
+        web.get("/login", login_page), web.post("/login", login), web.post("/logout", logout),
         web.get("/", index), web.get("/ws", ws),
         web.get("/api/summary", j_summary), web.get("/api/live", j_live),
         web.get("/api/history", j_history), web.get("/api/daily", j_daily),

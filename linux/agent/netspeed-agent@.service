@@ -6,6 +6,7 @@ Wants=network-online.target
 [Service]
 User=%i
 ExecStart=/usr/bin/python3 /opt/netspeed-agent/netspeed_agent.py -c /etc/netspeed-agent.ini
+UMask=0077
 Restart=always
 RestartSec=5
 

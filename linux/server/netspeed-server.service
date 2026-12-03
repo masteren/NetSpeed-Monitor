@@ -9,6 +9,9 @@ Group=ubuntu
 WorkingDirectory=/home/ubuntu/apps/netspeed
 ExecStart=/home/ubuntu/apps/netspeed/.venv/bin/python netspeed_server.py -c server.ini
 Environment="PYTHONUNBUFFERED=1"
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
 Restart=always
 RestartSec=3
 
