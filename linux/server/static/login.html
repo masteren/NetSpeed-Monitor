@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>NetSpeed</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="viz-root">
+<div class="login">
+  <form id="f">
+    <h1 id="title">NetSpeed</h1>
+    <input type="password" name="password" id="pw" autocomplete="current-password" autofocus required>
+    <button type="submit" id="btn">Sign in</button>
+    <div class="err" id="err" role="alert"></div>
+  </form>
+</div>
+<script>
+const L = {
+  zh: {title: "网速监控", ph: "密码", btn: "登录", wrong: "密码不对", many: "尝试次数太多，请 15 分钟后再试", net: "连不上服务器"},
+  ja: {title: "ネット速度モニター", ph: "パスワード", btn: "ログイン", wrong: "パスワードが違います", many: "試行回数が多すぎます。15 分後にもう一度お試しください", net: "サーバーに接続できません"},
+  en: {title: "NetSpeed", ph: "Password", btn: "Sign in", wrong: "Wrong password", many: "Too many attempts. Try again in 15 minutes", net: "Can't reach the server"},
+};
+const lang = (navigator.language || "en").slice(0, 2);
+const t = L[lang] || L.en;
+document.documentElement.lang = lang;
+document.getElementById("title").textContent = t.title;
+document.getElementById("pw").placeholder = t.ph;
+document.getElementById("btn").textContent = t.btn;
+document.getElementById("f").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const err = document.getElementById("err");
+  err.textContent = "";
+  try {
+    const r = await fetch("/login", {method: "POST", body: new URLSearchParams(new FormData(e.target))});
+    if (r.ok) { location.href = "/"; return; }
+    err.textContent = r.status === 429 ? t.many : t.wrong;
+  } catch (_) { err.textContent = t.net; }
+});
+</script>
+</body>
+</html>

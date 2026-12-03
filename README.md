@@ -25,6 +25,11 @@ It sits in the system tray, shows the current speed in a small floating window, 
 - **Three languages** – English, 日本語 and 中文; follows the Windows display language by default.
 - **One file** – no installer. Settings and usage live in a single `netspeed.json` next to the script.
 
+## Whole-home monitor for Linux
+
+The [`linux/`](linux/README.md) folder adds a Raspberry Pi agent that reads the router's traffic
+counters, pings and runs hourly speed tests, and a small server with a live web dashboard.
+
 ## Requirements
 
 - Windows 10 or 11

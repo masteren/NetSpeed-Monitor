@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>NetSpeed</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/static/style.css?v=2">
+</head>
+<body class="viz-root">
+<div class="wrap">
+  <header>
+    <h1 data-i18n="title"></h1>
+    <span class="status" id="status" role="status"><span class="dot"></span><span id="status-text"></span></span>
+    <span class="spacer"></span>
+    <div class="seg" id="unit" role="group">
+      <button data-v="bits">Mbps</button><button data-v="bytes">MB/s</button>
+    </div>
+    <a class="link" href="/logout" data-i18n="logout"></a>
+  </header>
+
+  <div class="tiles">
+    <div class="tile"><div class="label"><span class="key s1"></span><span data-i18n="down_now"></span></div>
+      <div class="value" id="t-down">–</div><div class="sub" id="t-down-sub"></div></div>
+    <div class="tile"><div class="label"><span class="key s2"></span><span data-i18n="up_now"></span></div>
+      <div class="value" id="t-up">–</div><div class="sub" id="t-up-sub"></div></div>
+    <div class="tile"><div class="label" data-i18n="latency"></div>
+      <div class="value" id="t-ping">–</div><div class="sub" id="t-ping-sub"></div></div>
+    <div class="tile"><div class="label" data-i18n="today"></div>
+      <div class="value" id="t-today">–</div><div class="sub" id="t-today-sub"></div></div>
+    <div class="tile"><div class="label" data-i18n="month"></div>
+      <div class="value" id="t-month">–</div><div class="sub" id="t-month-sub"></div></div>
+    <div class="tile"><div class="label" data-i18n="last_test"></div>
+      <div class="value" id="t-test">–</div><div class="sub" id="t-test-sub"></div></div>
+  </div>
+
+  <section class="card">
+    <div class="card-head">
+      <h2 data-i18n="live"></h2>
+      <div class="legend"><span><span class="key s1"></span><span data-i18n="down"></span></span>
+        <span><span class="key s2"></span><span data-i18n="up"></span></span></div>
+      <span class="spacer"></span>
+      <div class="seg" id="live-win" role="group">
+        <button data-v="60" data-i18n="m1"></button><button data-v="300" data-i18n="m5"></button><button data-v="900" data-i18n="m15"></button>
+      </div>
+    </div>
+    <div class="chart" id="c-live"></div>
+  </section>
+
+  <div class="section-filters">
+    <h2 data-i18n="history"></h2>
+    <div class="seg" id="range" role="group">
+      <button data-v="24" data-i18n="h24"></button><button data-v="168" data-i18n="d7"></button><button data-v="720" data-i18n="d30"></button>
+    </div>
+  </div>
+
+  <section class="card">
+    <div class="card-head">
+      <h2 data-i18n="traffic_avg"></h2>
+      <div class="legend"><span><span class="key s1"></span><span data-i18n="down"></span></span>
+        <span><span class="key s2"></span><span data-i18n="up"></span></span></div>
+      <span class="note" id="bucket-note"></span>
+    </div>
+    <div class="chart" id="c-hist"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2 data-i18n="latency_hist"></h2>
+      <span class="note" data-i18n="latency_note"></span>
+    </div>
+    <div class="chart short" id="c-lat"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2 data-i18n="speedtests"></h2>
+      <div class="legend"><span><span class="key s1"></span><span data-i18n="down"></span></span>
+        <span><span class="key s2"></span><span data-i18n="up"></span></span></div>
+      <span class="note" id="contract-note"></span>
+    </div>
+    <div class="chart" id="c-test"></div>
+    <details><summary data-i18n="show_table"></summary>
+      <div class="table-scroll"><table id="tbl-test"><thead><tr>
+        <th data-i18n="time"></th><th class="num" data-i18n="down"></th><th class="num" data-i18n="up"></th>
+        <th class="num" data-i18n="ping_ms"></th><th class="num" data-i18n="bg"></th><th data-i18n="server"></th>
+      </tr></thead><tbody></tbody></table></div>
+    </details>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2 data-i18n="daily"></h2>
+      <div class="legend"><span><span class="key s1 box"></span><span data-i18n="down"></span></span>
+        <span><span class="key s2 box"></span><span data-i18n="up"></span></span></div>
+    </div>
+    <div class="chart" id="c-daily"></div>
+    <details><summary data-i18n="show_table"></summary>
+      <div class="table-scroll"><table id="tbl-daily"><thead><tr>
+        <th data-i18n="date"></th><th class="num" data-i18n="down"></th><th class="num" data-i18n="up"></th>
+      </tr></thead><tbody></tbody></table></div>
+    </details>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2 data-i18n="outages"></h2><span class="note" data-i18n="outage_note"></span></div>
+    <div class="table-scroll"><table id="tbl-out"><thead><tr>
+      <th data-i18n="start"></th><th data-i18n="duration"></th><th data-i18n="kind"></th>
+    </tr></thead><tbody></tbody></table></div>
+  </section>
+</div>
+<div class="tip" id="tip" hidden></div>
+<script src="/static/app.js?v=4"></script>
+</body>
+</html>
