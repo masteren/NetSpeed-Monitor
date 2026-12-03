@@ -56,6 +56,7 @@ DEFAULTS = {
         "command": "speedtest",
         "server_id": "",          # empty: Ookla picks; set one to compare like with like
         "interval": "3600",
+        "minute": "2",            # minutes past the hour (interval 3600) to start
         "busy_mbps": "50",        # postpone the test while the home is busier
         "postpone": "300",        # seconds to wait when busy
         "max_postpones": "3",     # then run anyway and mark it busy
@@ -304,9 +305,10 @@ class Agent:
         interval = int(st["interval"])
         busy_limit = float(st["busy_mbps"])
         while not self.stop.is_set():
-            # Run at fixed times (e.g. on the hour), 2 minutes past to dodge
-            # other jobs that start on the hour.
-            wait = interval - ((time.time() - 120) % interval)
+            # Run at fixed times: `minute` past each interval boundary (default
+            # 2, to dodge jobs that start on the hour).
+            offset = float(st["minute"]) * 60
+            wait = interval - ((time.time() - offset) % interval)
             if self.stop.wait(wait):
                 return
             try:
