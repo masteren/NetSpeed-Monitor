@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>NetSpeed</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="viz-root">
+<div class="login">
+  <form id="f">
+    <h1 id="title">NetSpeed</h1>
+    <input type="password" name="password" id="pw" autocomplete="current-password" autofocus required>
+    <button type="submit" id="btn">Sign in</button>
+    <div class="err" id="err" role="alert"></div>
+    <div class="seg login-lang" id="lang" role="group" aria-label="Language">
+      <button type="button" data-v="zh" lang="zh">中</button><button type="button" data-v="ja" lang="ja">日</button><button type="button" data-v="en" lang="en">EN</button>
+    </div>
+  </form>
+</div>
+<script src="/static/login.js"></script>
+</body>
+</html>

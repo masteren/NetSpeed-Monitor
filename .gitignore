@@ -10,3 +10,9 @@ netspeed.json.bad
 # Python
 __pycache__/
 *.pyc
+
+# Linux server: secrets and data
+linux/server/server.ini
+linux/server/*.db*
+linux/agent/*.ini
+!linux/agent/agent.example.ini

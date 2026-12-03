@@ -1,0 +1,14 @@
+[Unit]
+Description=NetSpeed agent (router traffic, ping, speedtest)
+After=network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+User=%i
+ExecStart=/usr/bin/python3 /opt/netspeed-agent/netspeed_agent.py -c /etc/netspeed-agent.ini
+UMask=0077
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
