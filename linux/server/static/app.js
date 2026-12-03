@@ -514,7 +514,10 @@ function renderStatus() {
   const lastPing = state.pings[state.pings.length - 1];
   const age = Date.now() / 1000 - lastTs;
   let cls = "", label = T.connecting;
-  if ((s && s.outage_open) || (lastPing && lastPing[1] == null && state.pings.slice(-2).every((r) => r[1] == null))) {
+  // Live pings win over the summary (refreshed every 30 s), so recovery shows at once.
+  const recentPing = lastPing && Date.now() / 1000 - lastPing[0] < 60;
+  const pingDown = recentPing ? state.pings.slice(-2).every((r) => r[1] == null) : !!(s && s.outage_open);
+  if (pingDown) {
     cls = "bad"; label = T.down_state;
   } else if (lastTs && age < 15) { cls = "ok"; label = T.online; }
   else if (lastTs) { cls = "warn"; label = `${T.delayed} · ${ago(lastTs)}`; }
@@ -631,8 +634,13 @@ function renderOutages(list) {
 async function loadSummary() { state.summary = await get("/api/summary"); renderSummary(); }
 async function loadLive() {
   const d = await get("/api/live?seconds=900");
-  state.live = d.samples;
-  state.pings = d.pings;
+  // Keep anything the WebSocket delivered after the server built this snapshot.
+  const merge = (snap, cur) => {
+    const last = snap.length ? snap[snap.length - 1][0] : 0;
+    return snap.concat(cur.filter((r) => r[0] > last));
+  };
+  state.live = merge(d.samples, state.live);
+  state.pings = merge(d.pings, state.pings);
   renderLive(); renderPingTile(); renderStatus();
 }
 async function loadHistory() {

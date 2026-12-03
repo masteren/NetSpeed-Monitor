@@ -209,8 +209,9 @@ class Agent:
                 log.warning("router read failed: %s", e)
                 if not self.cfg["router"]["control_url"]:
                     self.router = None      # find it again; its address may change
-                prev = None
-                self.stop.wait(5)
+                # Keep `prev`: the next good reading covers the gap, so the bytes
+                # moved meanwhile are still counted (dt < 30 s keeps it to one wrap).
+                self.stop.wait(2)
                 continue
             now = time.perf_counter()
             if prev is not None:
@@ -254,7 +255,8 @@ class Agent:
         interval = float(self.cfg["ping"]["interval"])
         with ThreadPoolExecutor(len(targets)) as pool:
             while not self.stop.is_set():
-                self.stop.wait(interval - (time.time() % interval))
+                # +5 ms so we never wake a hair early and stamp two rounds in one second.
+                self.stop.wait(interval - (time.time() % interval) + 0.005)
                 ts = int(time.time())
                 rtts = [r for r in pool.map(self._ping, targets) if r is not None]
                 # Lost only if every target failed: one host's hiccup isn't an outage.
@@ -307,17 +309,21 @@ class Agent:
             wait = interval - ((time.time() - 120) % interval)
             if self.stop.wait(wait):
                 return
-            busy = False
-            for _ in range(int(st["max_postpones"])):
-                rate = self.busy_mbps()
-                if rate <= busy_limit:
-                    break
-                log.info("line busy (%.0f Mbps), postponing speedtest", rate)
-                if self.stop.wait(float(st["postpone"])):
-                    return
-            else:
-                busy = self.busy_mbps() > busy_limit
-            self.run_speedtest(busy)
+            try:
+                busy = False
+                for _ in range(int(st["max_postpones"])):
+                    rate = self.busy_mbps()
+                    if rate <= busy_limit:
+                        break
+                    log.info("line busy (%.0f Mbps), postponing speedtest", rate)
+                    if self.stop.wait(float(st["postpone"])):
+                        return
+                else:
+                    busy = self.busy_mbps() > busy_limit
+                self.run_speedtest(busy)
+            except Exception:
+                # Never let one bad hour end speed testing for good.
+                log.exception("speedtest round failed")
 
     # ---- sending ---------------------------------------------------------
 

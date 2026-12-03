@@ -178,14 +178,19 @@ class Store:
 
     def ingest(self, batch):
         """Store a batch; return the fresh samples and pings to push live."""
+        # Parse everything first: a bad row then fails the batch before any
+        # database write or in-memory state change.
+        samples = sorted((int(ts), float(dt), int(rx), int(tx)) for ts, dt, rx, tx in batch.get("s", []))
+        pings = sorted((int(ts), None if rtt is None else float(rtt)) for ts, rtt in batch.get("p", []))
+        tests = [dict(t, ts=int(t["ts"])) for t in batch.get("t", [])]
         fresh = {"s": [], "p": []}
         now = time.time()
         db = self.db
+        saved = (self.last_sample, self.last_sample_seen, self.loss_start, self.loss_count)
         db.execute("BEGIN")
         try:
-            for ts, dt, rx, tx in sorted(batch.get("s", [])):
-                ts, dt, rx, tx = int(ts), float(dt), int(rx), int(tx)
-                if dt <= 0 or rx < 0 or tx < 0:
+            for ts, dt, rx, tx in samples:
+                if not (dt > 0) or rx < 0 or tx < 0:     # also rejects NaN
                     continue
                 cur = db.execute("INSERT OR IGNORE INTO samples VALUES (?, ?, ?, ?)", (ts, dt, rx, tx))
                 if cur.rowcount != 1:
@@ -204,9 +209,7 @@ class Store:
                     db.execute("INSERT OR REPLACE INTO meta VALUES ('last_sample', ?)", (ts,))
                 if ts > now - 10:
                     fresh["s"].append([ts, rx / dt, tx / dt])
-            for ts, rtt in sorted(batch.get("p", [])):
-                ts = int(ts)
-                rtt = None if rtt is None else float(rtt)
+            for ts, rtt in pings:
                 cur = db.execute("INSERT OR IGNORE INTO pings VALUES (?, ?)", (ts, rtt))
                 if cur.rowcount != 1:
                     continue
@@ -226,7 +229,7 @@ class Store:
                 self._track_ping(ts, rtt)
                 if ts > now - 30:
                     fresh["p"].append([ts, rtt])
-            for t in batch.get("t", []):
+            for t in tests:
                 db.execute("INSERT OR IGNORE INTO speedtests VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", (
                     int(t["ts"]), t.get("down"), t.get("up"), t.get("ping"), t.get("jitter"),
                     t.get("loss"), t.get("server"), t.get("isp"), t.get("url"),
@@ -235,6 +238,8 @@ class Store:
             db.execute("COMMIT")
         except Exception:
             db.execute("ROLLBACK")
+            # Keep memory in step with the database.
+            self.last_sample, self.last_sample_seen, self.loss_start, self.loss_count = saved
             raise
         return fresh
 
@@ -487,6 +492,16 @@ def build_web(state):
     return app
 
 
+async def broadcast(state, msg):
+    async def one(sock):
+        try:
+            await asyncio.wait_for(sock.send_str(msg), 5)
+        except Exception:
+            state["sockets"].discard(sock)
+            await sock.close()
+    await asyncio.gather(*(one(s) for s in list(state["sockets"])))
+
+
 def build_ingest(state):
     token = state["sec"]["agent_token"]
     app = web.Application(client_max_size=8 * 1024 * 1024)
@@ -502,12 +517,8 @@ def build_ingest(state):
             log.warning("bad batch: %s", e)
             raise web.HTTPBadRequest()
         if (fresh["s"] or fresh["p"] or fresh.get("t")) and state["sockets"]:
-            msg = json.dumps(fresh)
-            for sock in list(state["sockets"]):
-                try:
-                    await sock.send_str(msg)
-                except Exception:
-                    state["sockets"].discard(sock)
+            # Push in the background: a slow browser must not hold up the agent.
+            asyncio.create_task(broadcast(state, json.dumps(fresh)))
         return web.json_response({"ok": True})
 
     app.add_routes([web.post("/ingest", ingest)])
