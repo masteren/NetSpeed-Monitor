@@ -1,5 +1,7 @@
 # NetSpeed for Linux: whole-home monitor with a web dashboard
 
+**English** | [日本語](README.ja.md) | [中文](README.zh-CN.md)
+
 The Windows app shows one PC's traffic. This folder adds a separate setup for the whole home:
 
 - **`agent/`** runs on a Raspberry Pi (or any Linux box) at home. Every second it reads
@@ -25,8 +27,8 @@ Router ──UPnP──▶ Pi agent ──HTTP over Tailscale──▶ server �
 - Outages: **Offline** (every ping failed for ≥ 10 s) and **No data** (the agent sent
   nothing for over 60 s: the Pi or the router was off)
 
-English, 日本語 and 中文, following the browser language. Light and dark themes follow the
-system.
+English, 日本語 and 中文: follows the browser language until you pick one with the
+中 / 日 / EN buttons (remembered per browser). Light and dark themes follow the system.
 
 ## Requirements
 
@@ -71,7 +73,9 @@ To restore: stop the service, copy a `netspeed-YYYY-MM-DD.db` over `netspeed.db`
 machine. They protect against a corrupted database or a bad change, not against losing
 the server; for that, pull them to another machine:
 
-**Off-site copy.** `agent/pull-backup.sh` runs on the Pi (or any machine) and fetches the
+**Off-site copy.** `agent/pull-backup.sh` (install it next to the agent:
+`sudo install -m755 agent/pull-backup.sh /opt/netspeed-agent/`) runs on the Pi (or any
+machine) and fetches the
 newest database backup over SSH with a key that can do nothing else. On the server, add
 the key to `~/.ssh/authorized_keys` with a forced command and a source address:
 
@@ -103,8 +107,8 @@ journalctl -u netspeed-agent@$USER -f
 ## Tests
 
 ```bash
-pip install -r linux/server/requirements.txt     # for the server tests
-python3 -m unittest discover -s linux/tests -v
+pip install -r server/requirements.txt     # for the server tests
+python3 -m unittest discover -s tests -v
 ```
 
 Without aiohttp, the server tests are skipped and the agent tests still run (standard
@@ -118,7 +122,7 @@ and the WebSocket push.
 | Part | Approach |
 |---|---|
 | Traffic | `GetTotalBytesReceived` / `GetTotalBytesSent` from the router's `WANCommonInterfaceConfig` service, once a second on the wall-clock second. UPnP defines them as 32-bit, so they wrap at 4 GiB; a smaller reading counts as a wrap only if the wrapped amount fits the line speed (`max_mbps`), otherwise as a router restart. |
-| Speed test busy check | Before the hourly test, the average home traffic over the last 10 s is checked. Above `busy_mbps` the test waits 5 minutes (up to 3 times), then runs and is marked busy. The measured background rate is stored with the result. |
+| Speed test timing | Runs once an hour at `minute` past the hour (default 2). Before each test, the average home traffic over the last 10 s is checked. Above `busy_mbps` the test waits 5 minutes (up to 3 times), then runs and is marked busy. The measured background rate is stored with the result. |
 | Delivery | Everything goes into a local SQLite queue first and is sent in batches of up to 1000 rows. If the server or the internet is down, nothing is lost: the queue drains when it comes back. The server ignores rows it already has, so a resent batch counts once. |
 | Storage | Per-second samples and raw pings are kept for 7 days. Per-minute totals, peaks and latency summaries are kept forever, and so is every speed test. |
 | Login | One password per server, stored as a PBKDF2-SHA256 hash. A signed cookie (HttpOnly, Secure, SameSite=Lax) keeps each device logged in for 90 days. 5 failed attempts per IP in 15 minutes (30 in total per hour) lock the login; devices already signed in are not affected. |
