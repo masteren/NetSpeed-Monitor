@@ -69,7 +69,25 @@ writing), checks the copy with `PRAGMA integrity_check`, and keeps the last 14 d
 To restore: stop the service, copy a `netspeed-YYYY-MM-DD.db` over `netspeed.db`, delete
 `netspeed.db-wal` and `netspeed.db-shm`, start the service. These backups sit on the same
 machine. They protect against a corrupted database or a bad change, not against losing
-the server; copy them elsewhere for that.
+the server; for that, pull them to another machine:
+
+**Off-site copy.** `agent/pull-backup.sh` runs on the Pi (or any machine) and fetches the
+newest database backup over SSH with a key that can do nothing else. On the server, add
+the key to `~/.ssh/authorized_keys` with a forced command and a source address:
+
+```
+restrict,from="<Pi's Tailscale IP>",command="/home/ubuntu/apps/netspeed/send-latest-backup.sh" ssh-ed25519 AAAA... netspeed-backup
+```
+
+`restrict` turns off shells, port forwarding and the rest; whatever command the client
+asks for, the server only runs `send-latest-backup.sh`, which writes the newest backup
+and refuses one older than 36 hours. The Pi checks each copy with `PRAGMA integrity_check`
+and keeps 30 days. Only the database is copied, not `server.ini`: its cookie key would let
+anyone with the Pi forge a dashboard login.
+
+```
+10 5 * * * HOST=ubuntu@100.x.y.z /opt/netspeed-agent/pull-backup.sh >> $HOME/backup/netspeed/pull.log 2>&1
+```
 
 ## Agent setup (Raspberry Pi)
 
