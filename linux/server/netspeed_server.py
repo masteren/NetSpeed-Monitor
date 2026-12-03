@@ -141,6 +141,7 @@ CREATE TABLE IF NOT EXISTS speedtests (ts INTEGER PRIMARY KEY, down REAL, up REA
     busy INTEGER, error TEXT);
 CREATE TABLE IF NOT EXISTS outages (start INTEGER, end INTEGER, kind TEXT,
     PRIMARY KEY (start, kind));
+CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value);
 """
 
 
@@ -150,7 +151,10 @@ class Store:
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("PRAGMA synchronous=NORMAL")
         self.db.executescript(SCHEMA)
-        last = self.db.execute("SELECT MAX(ts) FROM samples").fetchone()[0]
+        # Kept in meta, not read from samples: raw samples are pruned after
+        # raw_days, and a gap longer than that must still be recorded.
+        row = self.db.execute("SELECT value FROM meta WHERE key = 'last_sample'").fetchone()
+        last = row[0] if row else self.db.execute("SELECT MAX(ts) FROM samples").fetchone()[0]
         self.last_sample = last
         self.last_sample_seen = time.time() if last else None
         # Rebuild the in-progress ping-loss streak from the last rows.
@@ -197,6 +201,7 @@ class Store:
                 if self.last_sample is None or ts > self.last_sample:
                     self.last_sample = ts
                     self.last_sample_seen = now
+                    db.execute("INSERT OR REPLACE INTO meta VALUES ('last_sample', ?)", (ts,))
                 if ts > now - 10:
                     fresh["s"].append([ts, rx / dt, tx / dt])
             for ts, rtt in sorted(batch.get("p", [])):
@@ -261,9 +266,11 @@ class Api:
     def summary(self):
         now = datetime.now(self.tz)
         today = self._day_start(now)
+        # The next local midnight, not today + 86400: days with a DST change aren't 24 h.
+        tomorrow = self._day_start(now.date() + timedelta(days=1))
         month = self._day_start(now.replace(day=1))
-        trx, ttx = self._bytes_between(today, today + 86400)
-        mrx, mtx = self._bytes_between(month, today + 86400)
+        trx, ttx = self._bytes_between(today, tomorrow)
+        mrx, mtx = self._bytes_between(month, tomorrow)
         peak = self.s.db.execute(
             "SELECT MAX(rx_peak), MAX(tx_peak) FROM minutes WHERE ts >= ?", (today,)).fetchone()
         last_test = self.s.db.execute(

@@ -15,6 +15,9 @@
     <input type="password" name="password" id="pw" autocomplete="current-password" autofocus required>
     <button type="submit" id="btn">Sign in</button>
     <div class="err" id="err" role="alert"></div>
+    <div class="seg login-lang" id="lang" role="group" aria-label="Language">
+      <button type="button" data-v="zh" lang="zh">中</button><button type="button" data-v="ja" lang="ja">日</button><button type="button" data-v="en" lang="en">EN</button>
+    </div>
   </form>
 </div>
 <script>
@@ -23,8 +26,14 @@ const L = {
   ja: {title: "ネット速度モニター", ph: "パスワード", btn: "ログイン", wrong: "パスワードが違います", many: "試行回数が多すぎます。15 分後にもう一度お試しください", net: "サーバーに接続できません"},
   en: {title: "NetSpeed", ph: "Password", btn: "Sign in", wrong: "Wrong password", many: "Too many attempts. Try again in 15 minutes", net: "Can't reach the server"},
 };
-const lang = (navigator.language || "en").slice(0, 2);
-const t = L[lang] || L.en;
+const saved = localStorage.getItem("lang");
+const nav = (navigator.language || "en").slice(0, 2);
+const lang = L[saved] ? saved : L[nav] ? nav : "en";
+const t = L[lang];
+document.querySelectorAll("#lang button").forEach((b) => {
+  b.setAttribute("aria-pressed", String(b.dataset.v === lang));
+  b.addEventListener("click", () => { localStorage.setItem("lang", b.dataset.v); location.reload(); });
+});
 document.documentElement.lang = lang;
 document.getElementById("title").textContent = t.title;
 document.getElementById("pw").placeholder = t.ph;

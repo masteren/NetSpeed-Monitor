@@ -47,8 +47,14 @@ const STR = {
     max: "max", ago: "ago", sec: "s", min: "min", hour: "h", day: "d", failed: "failed",
   },
 };
-const LANG = (navigator.language || "en").slice(0, 2);
-const T = STR[LANG] || STR.en;
+function pickLang() {
+  const saved = localStorage.getItem("lang");
+  if (STR[saved]) return saved;
+  const nav = (navigator.language || "en").slice(0, 2);
+  return STR[nav] ? nav : "en";
+}
+const LANG = pickLang();
+const T = STR[LANG];
 document.documentElement.lang = LANG;
 document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = T[el.dataset.i18n]; });
 document.title = T.title + " · NetSpeed";
@@ -666,6 +672,9 @@ function connect() {
   ws.onclose = () => setTimeout(connect, opened ? 1000 : 5000);
 }
 
+// Language: saved per browser; a reload re-renders every label and date format.
+pref.lang = LANG;
+setSeg("lang", LANG, {key: "lang", fn: () => location.reload()});
 setSeg("unit", pref.unit, {key: "unit", fn: () => { renderLive(); renderSummary(); renderHistory(); renderTests(); renderDaily(); }});
 setSeg("live-win", pref.live, {key: "live", num: true, fn: renderLive});
 setSeg("range", pref.range, {key: "range", num: true, fn: () => { safe(loadHistory)(); renderTests(); }});

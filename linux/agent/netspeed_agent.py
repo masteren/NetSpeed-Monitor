@@ -54,6 +54,7 @@ DEFAULTS = {
     "speedtest": {
         "enabled": "yes",
         "command": "speedtest",
+        "server_id": "",          # empty: Ookla picks; set one to compare like with like
         "interval": "3600",
         "busy_mbps": "50",        # postpone the test while the home is busier
         "postpone": "300",        # seconds to wait when busy
@@ -269,8 +270,10 @@ class Agent:
         bg_down, bg_up = self.recent_rates()
         row = {"ts": ts, "busy": busy, "bg_down": bg_down, "bg_up": bg_up}
         try:
-            proc = subprocess.run([st["command"], "--format=json", "--accept-license", "--accept-gdpr"],
-                                  capture_output=True, text=True, timeout=180)
+            cmd = [st["command"], "--format=json", "--accept-license", "--accept-gdpr"]
+            if st["server_id"].strip():
+                cmd += ["--server-id", st["server_id"].strip()]
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
             lines = proc.stdout.strip().splitlines()
             data = json.loads(lines[-1]) if lines else {}
             if data.get("type") != "result":
@@ -342,23 +345,23 @@ class Agent:
                     # The server will never accept this batch; don't block the queue on it.
                     log.error("server rejected batch (%s), dropping %d rows", e.code, len(rows))
                     self.queue.done(rows[-1][0])
-                else:
-                    log.warning("send failed: HTTP %s", e.code)
-                    self.stop.wait(backoff)
-                    backoff = min(backoff * 2, 60)
-                continue
+                    continue
+                log.warning("send failed: HTTP %s", e.code)
             except Exception as e:
                 log.warning("send failed: %s (%d rows waiting)", e, len(rows))
-                if time.time() - last_trim > 600:
-                    self.queue.trim()
-                    last_trim = time.time()
-                self.stop.wait(backoff)
-                backoff = min(backoff * 2, 60)
+            else:
+                backoff = 1
+                self.queue.done(rows[-1][0])
+                if len(rows) < 1000:
+                    self.stop.wait(1)
                 continue
-            backoff = 1
-            self.queue.done(rows[-1][0])
-            if len(rows) < 1000:
-                self.stop.wait(1)
+            # Any failure (network, 401 from a stale token, 5xx): keep the queue
+            # bounded while we wait, so a long outage can't fill the disk.
+            if time.time() - last_trim > 600:
+                self.queue.trim()
+                last_trim = time.time()
+            self.stop.wait(backoff)
+            backoff = min(backoff * 2, 60)
 
     def run(self):
         workers = [self.sample_loop, self.ping_loop, self.speedtest_loop, self.send_loop]

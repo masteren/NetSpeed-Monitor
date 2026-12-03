@@ -118,3 +118,4 @@ details summary { cursor: pointer; color: var(--text-secondary); font-size: 12px
 .login button { margin-top: 12px; width: 100%; font: inherit; font-weight: 600; padding: 9px;
   border-radius: 8px; border: 0; background: var(--series-1); color: #fff; cursor: pointer; }
 .login .err { color: var(--critical); font-size: 13px; min-height: 20px; margin-top: 8px; }
+.login .login-lang { margin-top: 14px; }
