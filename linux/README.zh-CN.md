@@ -102,8 +102,8 @@ journalctl -u netspeed-agent@$USER -f
 ## 测试
 
 ```bash
-pip install -r linux/server/requirements.txt     # 服务器端的测试需要
-python3 -m unittest discover -s linux/tests -v
+pip install -r server/requirements.txt     # 服务器端的测试需要
+python3 -m unittest discover -s tests -v
 ```
 
 没装 aiohttp 时，服务器端的测试会被跳过，采集端的测试照常运行（只用标准库，所以在树莓派上也能

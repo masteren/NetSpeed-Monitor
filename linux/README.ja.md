@@ -106,8 +106,8 @@ journalctl -u netspeed-agent@$USER -f
 ## テスト
 
 ```bash
-pip install -r linux/server/requirements.txt     # サーバーのテストに必要
-python3 -m unittest discover -s linux/tests -v
+pip install -r server/requirements.txt     # サーバーのテストに必要
+python3 -m unittest discover -s tests -v
 ```
 
 aiohttp がない場合、サーバーのテストはスキップされ、エージェントのテストはそのまま実行されます（標準

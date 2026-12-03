@@ -107,8 +107,8 @@ journalctl -u netspeed-agent@$USER -f
 ## Tests
 
 ```bash
-pip install -r linux/server/requirements.txt     # for the server tests
-python3 -m unittest discover -s linux/tests -v
+pip install -r server/requirements.txt     # for the server tests
+python3 -m unittest discover -s tests -v
 ```
 
 Without aiohttp, the server tests are skipped and the agent tests still run (standard
