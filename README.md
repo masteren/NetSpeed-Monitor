@@ -1,5 +1,7 @@
 # NetSpeed Monitor
 
+[![CI](https://github.com/masteren/NetSpeed-Monitor/actions/workflows/ci.yml/badge.svg)](https://github.com/masteren/NetSpeed-Monitor/actions/workflows/ci.yml)
+
 A lightweight network speed monitor for Windows, written in Python (tkinter + psutil).
 It sits in the system tray, shows the current speed in a small floating window, and keeps a daily usage history.
 
@@ -35,6 +37,10 @@ counters, pings and runs hourly speed tests, and a small server with a live web 
 - Windows 10 or 11
 - Python 3.8 or later (developed and tested with Python 3.14 on Windows 11)
 - [psutil](https://pypi.org/project/psutil/)
+
+## Download
+
+A ready-to-run Windows build (no Python needed) is on the [Releases page](https://github.com/masteren/NetSpeed-Monitor/releases/latest): download the zip, unzip it and run `NetSpeedMonitor.exe`. The build is not code-signed, so Windows SmartScreen may ask you to confirm the first time (More info → Run anyway). Settings are saved in `netspeed.json` next to the .exe.
 
 ## Getting started
 

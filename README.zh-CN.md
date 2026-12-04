@@ -35,6 +35,10 @@
 - Python 3.8 或更高版本（在 Windows 11 + Python 3.14 上开发和测试）
 - [psutil](https://pypi.org/project/psutil/)
 
+## 下载
+
+不需要 Python 的 Windows 版放在 [Releases](https://github.com/masteren/NetSpeed-Monitor/releases/latest)。解压 zip 后运行 `NetSpeedMonitor.exe` 即可。程序没有代码签名，第一次运行时 Windows SmartScreen 可能会弹出确认（更多信息 → 仍要运行）。设置保存在 .exe 同目录下的 `netspeed.json`。
+
 ## 使用方法
 
 ```bash

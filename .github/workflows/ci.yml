@@ -1,0 +1,44 @@
+# Tests for the Linux server/agent, and a Windows build check of the desktop app
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  linux-tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: linux/server/requirements.txt
+      - run: pip install -r linux/server/requirements.txt
+      - run: python -m unittest discover -s linux/tests -v
+
+  windows-build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pyinstaller
+      - name: Write the app icon from the embedded data
+        run: python -c "import ast,base64; t=ast.parse(open('netspeed.pyw',encoding='utf-8').read()); v=next(n.value for n in t.body if isinstance(n,ast.Assign) and getattr(n.targets[0],'id','')=='ICON_DATA'); open('netspeed.ico','wb').write(base64.b64decode(ast.literal_eval(v)))"
+      - name: Build NetSpeedMonitor.exe
+        run: pyinstaller --onefile --windowed --name NetSpeedMonitor --icon netspeed.ico netspeed.pyw
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NetSpeedMonitor-windows
+          path: dist/NetSpeedMonitor.exe

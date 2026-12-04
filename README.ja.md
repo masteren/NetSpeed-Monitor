@@ -35,6 +35,10 @@ Python（tkinter + psutil）で作った Windows 向けの軽量なネットワ�
 - Python 3.8 以降（Windows 11 + Python 3.14 で開発・動作確認）
 - [psutil](https://pypi.org/project/psutil/)
 
+## ダウンロード
+
+Python なしで動く Windows 版を [Releases](https://github.com/masteren/NetSpeed-Monitor/releases/latest) に置いています。zip を展開して `NetSpeedMonitor.exe` を実行してください。コード署名をしていないため、初回は Windows SmartScreen の確認が出ることがあります（詳細情報 → 実行）。設定は .exe と同じフォルダの `netspeed.json` に保存されます。
+
 ## 使い方
 
 ```bash
