@@ -28,7 +28,10 @@ from tkinter import messagebox, ttk
 
 import psutil
 
-APP_DIR = os.path.dirname(os.path.abspath(__file__))
+# True in the PyInstaller build (NetSpeedMonitor.exe from GitHub Releases)
+FROZEN = getattr(sys, "frozen", False)
+# Settings live next to the script, or next to the .exe in the packaged build
+APP_DIR = os.path.dirname(sys.executable if FROZEN else os.path.abspath(__file__))
 DATA_PATH = os.path.join(APP_DIR, "netspeed.json")
 # The icon is embedded at the end of this file and written here at startup,
 # because the tray, the windows and shortcuts all need an icon *file*.
@@ -526,8 +529,15 @@ def pythonw_path():
     return path if os.path.exists(path) else sys.executable
 
 
+def launch_command():
+    """Command line that starts this app (used for autostart and restart)."""
+    if FROZEN:
+        return [sys.executable]
+    return [pythonw_path(), os.path.abspath(__file__)]
+
+
 def autostart_command():
-    return f'"{pythonw_path()}" "{os.path.abspath(__file__)}"'
+    return " ".join(f'"{part}"' for part in launch_command())
 
 
 def autostart_enabled():
@@ -1566,7 +1576,7 @@ def main():
     app.run()
     kernel32.CloseHandle(wt.HANDLE(mutex))
     if app.restart_requested:
-        subprocess.Popen([pythonw_path(), os.path.abspath(__file__), "--restart"])
+        subprocess.Popen(launch_command() + ["--restart"])
 
 
 # ---------------------------------------------------------------- embedded icon (base64 of an .ico file)

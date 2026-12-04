@@ -1,0 +1,29 @@
+# Push a tag like v1.0.0 -> build NetSpeedMonitor.exe on Windows and publish a GitHub Release
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pyinstaller
+      - name: Write the app icon from the embedded data
+        run: python -c "import ast,base64; t=ast.parse(open('netspeed.pyw',encoding='utf-8').read()); v=next(n.value for n in t.body if isinstance(n,ast.Assign) and getattr(n.targets[0],'id','')=='ICON_DATA'); open('netspeed.ico','wb').write(base64.b64decode(ast.literal_eval(v)))"
+      - name: Build NetSpeedMonitor.exe
+        run: pyinstaller --onefile --windowed --name NetSpeedMonitor --icon netspeed.ico netspeed.pyw
+      - name: Package
+        run: Compress-Archive -Path dist/NetSpeedMonitor.exe, LICENSE -DestinationPath NetSpeedMonitor-${{ github.ref_name }}-windows-x64.zip
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create ${{ github.ref_name }} NetSpeedMonitor-${{ github.ref_name }}-windows-x64.zip --title "NetSpeed Monitor ${{ github.ref_name }}" --generate-notes
